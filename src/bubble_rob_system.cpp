@@ -1,3 +1,32 @@
+// Copyright 2026 University of Trento
+//
+// Redistribution and use in source and binary forms, with or without
+// modification, are permitted provided that the following conditions are met:
+//
+//    * Redistributions of source code must retain the above copyright
+//      notice, this list of conditions and the following disclaimer.
+//
+//    * Redistributions in binary form must reproduce the above copyright
+//      notice, this list of conditions and the following disclaimer in the
+//      documentation and/or other materials provided with the distribution.
+//
+//    * Neither the name of the University of Trento nor the names of its
+//      contributors may be used to endorse or promote products derived from
+//      this software without specific prior written permission.
+//
+// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+// AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+// IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+// ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+// LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+// CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+// SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+// INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+// CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+// ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+// POSSIBILITY OF SUCH DAMAGE.
+
+
 #include "bubble_rob_control/bubble_rob_system.hpp"
 
 #include <cmath>
@@ -8,6 +37,7 @@
 #include <pluginlib/class_list_macros.hpp>
 
 #include "RemoteAPIClient.h"
+#include "bubble_rob_control/wheel_angle.hpp"
 
 namespace bubble_rob_control
 {
@@ -42,7 +72,8 @@ CallbackReturn BubbleRobSystem::on_init(const hardware_interface::HardwareInfo &
 
   for (const auto & j : info_.joints) {
     if (j.command_interfaces.size() != 1 || j.command_interfaces[0].name != HW_IF_VELOCITY) {
-      RCLCPP_FATAL(logger_, "Joint '%s' needs exactly one velocity command interface",
+      RCLCPP_FATAL(
+        logger_, "Joint '%s' needs exactly one velocity command interface",
         j.name.c_str());
       return CallbackReturn::ERROR;
     }
@@ -104,7 +135,8 @@ CallbackReturn BubbleRobSystem::on_configure(const rclcpp_lifecycle::State &)
       s.handle = sim.getObject(s.sim_path);
     }
   } catch (const std::exception & e) {
-    RCLCPP_FATAL(logger_, "Cannot reach CoppeliaSim at %s:%d: %s",
+    RCLCPP_FATAL(
+      logger_, "Cannot reach CoppeliaSim at %s:%d: %s",
       host_.c_str(), port_, e.what());
     return CallbackReturn::ERROR;
   }
@@ -159,7 +191,7 @@ return_type BubbleRobSystem::read(const rclcpp::Time &, const rclcpp::Duration &
     auto sim = client_->getObject().sim();
     for (auto & j : joints_) {
       const double raw = sim.getJointPosition(j.handle);
-      j.position += std::remainder(raw - j.last_raw, 2.0 * M_PI);  // unwrap the ±π jump
+      j.position += angle_increment(j.last_raw, raw);   // unwrap the ±π jump
       j.last_raw = raw;
       j.velocity = sim.getJointVelocity(j.handle);
     }

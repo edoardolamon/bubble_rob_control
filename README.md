@@ -128,6 +128,30 @@ The wheel `position` is unwrapped: it keeps growing past ±π, so the odometry d
 
 `update_rate` is 100 Hz. If you change it, change `time_step` in the URDF too.
 
+## Tests
+
+Unit, plugin, component and integration tests, plus the `ament_lint_common` linters, run
+without CoppeliaSim:
+
+```bash
+cd ~/ros2_ws
+colcon build --packages-select bubble_rob_control
+colcon test --packages-select bubble_rob_control
+colcon test-result --verbose
+```
+
+| Test | Kind | Checks |
+|------|------|--------|
+| `test_obstacle_avoider_logic` | unit | decisions of `obstacle_avoider`, including NaN and ±inf readings |
+| `test_wheel_angle` | unit | unwrapping of the wheel angles across ±π |
+| `test_bubble_rob_system` | plugin | the plugin loads, exports the URDF interfaces, rejects bad URDFs |
+| `test_obstacle_avoider.launch.py` | component | `obstacle_avoider` alone, through its topics |
+| `test_bringup.launch.py` | integration | `bubble_rob.launch.py` with `hardware:=mock`: wheels, odometry, range |
+
+The integration test also runs against CoppeliaSim: start CoppeliaSim with the BubbleRob scene,
+then run it with `hardware:=coppeliasim` (see the docstring of `test/test_bringup.launch.py`).
+`.github/workflows/ci.yml` runs build, tests and linters on every push and pull request.
+
 ## Documentation
 
 The API reference and this page are built with Doxygen and Sphinx:

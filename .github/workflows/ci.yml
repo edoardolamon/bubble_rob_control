@@ -1,0 +1,43 @@
+# .github/workflows/ci.yml -- build, test and lint bubble_rob_control on every push and pull request
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    container:
+      image: rostooling/setup-ros-docker:ubuntu-jammy-latest   # Ubuntu 22.04 with the ROS 2 tools
+    env:
+      # the plugin compiles CoppeliaSim's C++ ZeroMQ client from this folder (see CMakeLists.txt)
+      COPPELIASIM_ROOT_DIR: /opt/coppeliasim
+    steps:
+      # the build needs only programming/ (9 MB of the 220 MB archive): keep it in the cache
+      - name: Cache CoppeliaSim
+        id: cache-coppeliasim
+        uses: actions/cache@v6
+        with:
+          path: /opt/coppeliasim
+          key: coppeliasim-4.10.0-rev0-ubuntu22.04
+
+      - name: Download CoppeliaSim
+        if: steps.cache-coppeliasim.outputs.cache-hit != 'true'
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends curl xz-utils
+          curl -fsSL -o /tmp/coppeliasim.tar.xz \
+            https://downloads.coppeliarobotics.com/V4_10_0_rev0/CoppeliaSim_Edu_V4_10_0_rev0_Ubuntu22_04.tar.xz
+          mkdir -p "$COPPELIASIM_ROOT_DIR"
+          tar -xJf /tmp/coppeliasim.tar.xz -C "$COPPELIASIM_ROOT_DIR" \
+            --strip-components=1 --wildcards '*/programming/*'
+
+      # rosdep install, colcon build, colcon test; the job fails if a test or a linter fails
+      - uses: ros-tooling/action-ros-ci@v0.4
+        with:
+          package-name: bubble_rob_control
+          target-ros2-distro: humble
+          colcon-defaults: |
+            {"build": {"mixin": ["coverage-gcc"]}}
+          coverage-ignore-pattern: "'*/test/*' '/opt/*' '/usr/*' '*/zmq_client/*'"
