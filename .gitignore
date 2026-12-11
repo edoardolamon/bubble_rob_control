@@ -1,2 +1,5 @@
 # documentation build output
 docs/_build/
+
+# Python bytecode (created when launch tests run)
+__pycache__/

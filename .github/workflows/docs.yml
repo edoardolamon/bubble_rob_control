@@ -16,7 +16,7 @@ concurrency:        # do not deploy two pushes at the same time
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04   # same Ubuntu, and so same tool versions, as your Humble machine
     steps:
       - uses: actions/checkout@v7
 
@@ -41,7 +41,7 @@ jobs:
 
   deploy:
     needs: build
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
